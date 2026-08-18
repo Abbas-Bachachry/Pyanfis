@@ -252,7 +252,7 @@ class App(Tk):
         for item in self.tree.get_children():
             doc = Document()
             doc.add_paragraph("الگوهای همدمایی و شاخص¬های بدست آمده", "caption")
-            table = doc.add_table(rows=16, cols=5)
+            table = doc.add_table(rows=15, cols=5)
             table.style = 'Table Grid'
             label = self.tree.item(item, 'text')
             root = os.path.join(root, label, 'Parameters')

@@ -15,12 +15,17 @@ from scipy.optimize import curve_fit
 # General Section ******************************************************************************************************
 # utilis
 methods = [
-    'Henry',  # one parameter
-    'Langmuir', 'Freundlich', 'Temkin',  # two parameters
-    'Redlich–Peterson', 'Sips', 'Toth', 'Khan', 'FTIRz–Schlunder–III',  # three parameters
-    'Marczewski–Jaroniec', 'Baudu', 'lowersurfacecoverage', 'FTIRz–Schlunder–IV',
-    'FTIRz–Schlunder–IV\n(Athighconcentrations)',  # four parameters
-    'Fritz–Schlunder–V'  # five parameters
+    # one parameter
+    'Henry',
+    # two parameters
+    'Langmuir', 'Freundlich', 'Temkin',
+    # three parameters
+    'Redlich–Peterson', 'Sips', 'Toth', 'Khan', 'FTIRz–Schlunder–III',
+    # four parameters
+    'Marczewski–Jaroniec', 'Baudu\n(lower surface coverage)', 'FTIRz–Schlunder–IV',
+    'FTIRz–Schlunder–IV\n(At high concentrations)',
+    # five parameters
+    'Fritz–Schlunder–V'
 ]
 
 formula_list = [
@@ -29,13 +34,16 @@ formula_list = [
     # two parameters
     r'$q_e=\frac{C_e K_L q_m}{1 + K_L C_e}$', r'$q_e=K_f C_e^{n_F}$', r'$q_e=B_{Te} ln(K_{Te} C_e)$',
     # three parameters
-    r'$\frac{K_{RP} C_e}{1+a_{RP} C_e^{B_{RP}}}$', r'$\frac{K_S q_{mS} C_e^{1/m_S}}{1+K_S C_e^{1/m_S}}$',
-    r'$\frac{q_{mT} K_T C_e}{(1+(K_T C_e)^{n_T})^{1/n_T}}$', r'$\frac{q_{mK} b_K C_e}{(1+b_K C_e)^{a_K}}$',
-    r'x',
+    r'$q_e=\frac{K_{RP} C_e}{1+a_{RP} C_e^{B_{RP}}}$', r'$\frac{K_S q_{mS} C_e^{1/m_S}}{1+K_S C_e^{1/m_S}}$',
+    r'$q_e=\frac{q_{mT} K_T C_e}{(1+(K_T C_e)^{n_T})^{1/n_T}}$', r'$\frac{q_{mK} b_K C_e}{(1+b_K C_e)^{a_K}}$',
+    r'$q_e=\frac{q_{mFS} K_{FS} C_e}{1 + K_{FS} C_e^{n_{FS}}}$',
     # four parameters
-    r'x', r'x', r'x', r'x', r'x',
+    r'$q_e=q_{mMJ} (\frac{(K_{MJ} C_e)^{n_{MJ}}}{1+(K_{MJ} C_e)^{n_{MJ}}})^{\frac{m_{MJ}}{n_{MJ}}}$',
+    r'$q_e=\frac{q_{mB} b_B (C_e^{(1 + X + Y)})}{1 + b_B C_e^{(1+X)}}$',
+    r'$q_e=\frac{A_{FS} C_e^{a_{FS}}}{1 + B_{FS} C_e^{b_{FS}}}$',
+    r'$q_e=\frac{A_{FS}}{B_{FS}} C_e^{{a_{FS}} - b_{FS}}$',
     # five parameters
-    r'x'
+    r'$q_e=\frac{q_{mFS5} K_1 C_e^{a_{FS}}}{1 + K_2 C_e^{b_{FS}}}$'
 ]
 
 formula_dict = {  # todo: complete this
@@ -60,20 +68,32 @@ formula_dict = {  # todo: complete this
                        ('$A_{KC}$', '$B_{KC}$', '$n_{KC}$')),
     'khan': ('Khan\n'r'$\frac{q_{mK} b_K C_e}{(1+b_K C_e)^{a_K}}$', ('$q_{mK}$', '$b_K$', '$a_K$')),
     'hill': ('Hill\n'r'$\frac{q_{mH} C_e^{n_H}}{K_H+C_e^{n_H}}$', ('$q_{mH}$', '$n_H$', '$K_H$')),
-    'FTIRz_schlunder_III': ('FTIRz Schlunder III\n'r'', ('', '', '')),
-    'unilan': ('Unilan\n'r'', ('', '', '')),
-    'holl_krich': ('Holl Krich\n'r'', ('', '', '')),
-    'radke_prausnitz_I': ('Radke Prausnitz I\n'r'', ('', '', '')),
-    'radke_prausnitz_II': ('Radke Prausnitz II\n'r'', ('', '', '')),
-    'radke_prausnitz_III': ('Radke Prausnitz III\n'r'', ('', '', '')),
+    'FTIRz_schlunder_III': ('FTIRz Schlunder III\n'r'$\frac{q_{mFS} K_{FS} C_e}{1 + K_{FS} C_e^{n_{FS}}}$',
+                            ('$q_{mFS}$', '$K_{FS}$', '$n_{FS}$')),
+    'unilan': ('Unilan\n'r'$\frac{q_{mU}}{2s} \frac{ln(1 + K_U C_e e^s)}{1 + K_U C_e e^{-s}}$',
+               ('$q_{mU}$', '$s$', '$K_U$')),
+    'holl_krich': ('Holl Krich\n'r'$\frac{q_{mHK} K_{HK} C_e^{n_{HK}}}{1+K_{HK} C_e^{n_{HK}}}$',
+                   ('$q_{mHK}$', '$K_{HK}$', '$n_{HK}$')),
+    'radke_prausnitz_I': ('Radke Prausnitz I\n'r'$\frac{q_{mRPI} K_{RPI} C_e}{1 + K_{RPI} C_e^{m_{RPI}}}$',
+                          ('$q_{mRPI}$', '$K_{RPI}$', '$m_{RPI}$')),
+    'radke_prausnitz_II': ('Radke Prausnitz II\n'r'$\frac{q_{mRPI} K_{RPI} C_e}{1 + K_{RPI} C_e^{m_{RPI}}}$',
+                           ('$q_{mRPI}$', '$K_{RPI}$', '$m_{RPI}$')),
+    'radke_prausnitz_III': (
+        'Radke Prausnitz III\n'r'$\frac{q_{mRPI} K_{RPI} C_e^{m_{RPI-1}}}{1 + K_{RPI} C_e^{m_{RPI-1}}}$',
+        ('$q_{mRPI}$', '$K_{RPI}$', '$m_{RPI}$')),
     # four parameters
     'dubinin_radushkevich': ('Dubinin Radushkevich\n'r'$K_{mDR} e^{K_{DR} (R T ln(1+1/C_e))^2}$',
                              ('$K_{mDR}$', '$K_{DR}$', '$R$', '$T$')),
-    'baudu': ('Baudu\n'r'', ('', '', '', '')),
-    'baudu_lower_surface_coverage': ('Baudu lower surface coverage\n'r'', ('', '', '', '')),
-    'FTIRz_schlunder_IV': ('FTIRz Schlunder IV\n'r'', ('', '', '', '')),
+    'baudu': ('Baudu\n'r'$\frac{q_{mB} b_B (C_e^{(1 + X + Y)})}{1 + b_B C_e^{(1+X)}}$',
+              ('$q_{mB}$', '$b_B$', 'X', 'Y')),
+    'baudu_lower_surface_coverage': (
+        'Baudu lower surface coverage\n'r'$\frac{q_{mB} b_B (C_e^{(1 + X + Y)})}{1 + b_B C_e^{(1+X)}}$',
+        ('$q_{mB}$', '$b_B$', 'X', 'Y')),
+    'FTIRz_schlunder_IV': ('FTIRz Schlunder IV\n'r'$\frac{A_{FS} C_e^{a_{FS}}}{1 + B_{FS} C_e^{b_{FS}}}$',
+                           ('$A_{FS}$', '$a_{FS}$', '$B_{FS}$', '$b_{FS}$')),
     # five parameters
-    'FTIRz_schlunder_V': ('FTIRz Schlunder V\n'r'', ('', '', '', '', '')),
+    'FTIRz_schlunder_V': ('FTIRz Schlunder V\n'r'$\frac{q_{mFS5} K_1 C_e^{a_{FS}}}{1 + K_2 C_e^{b_{FS}}}$',
+                          ('$q_{mFS5}$', '$K_1$', '$a_{FS}$', '$K_2$', '$b_{FS}$')),
 }
 
 
