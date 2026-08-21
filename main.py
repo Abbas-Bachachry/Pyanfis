@@ -14,7 +14,7 @@ from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg, NavigationToolb
 from docx import Document
 
 import isothermal as iso
-from utilis import add_equation
+from utilis import add_equation, add_parameters, rotate_paragraph
 
 
 class App(Tk):
@@ -251,7 +251,7 @@ class App(Tk):
 
         for item in self.tree.get_children():
             doc = Document()
-            doc.add_paragraph("الگوهای همدمایی و شاخص¬های بدست آمده", "caption")
+            doc.add_paragraph("الگوهای همدمایی و شاخص های بدست آمده", "caption")
             table = doc.add_table(rows=15, cols=5)
             table.style = 'Table Grid'
             label = self.tree.item(item, 'text')
@@ -260,6 +260,7 @@ class App(Tk):
                 os.makedirs(root)
             filename = os.path.join(root, f"{label}.docx")
             values = self.value_dict[label]
+            # pprint.pprint(values)
             headings = ["", "Isotherm model", "equations", "Parameters", "Data"]
             heading_cells = table.row_cells(0)
             for idx, cell in enumerate(heading_cells):
@@ -270,13 +271,40 @@ class App(Tk):
 
             # Row Titles
             for row_num, (method, formula) in enumerate(zip(iso.methods, iso.formula_list), 1):
+                method: list  # name, name in dictionary, number of parameters (int)
                 cells = table.row_cells(row_num)
+                # add meth names to the second column
                 par = cells[1].paragraphs[0]
-                run = par.add_run(method)
+                run = par.add_run(method[0])
                 run.font.name = "Times New Roman"
-
+                # add equations to the third column
                 par = cells[2].paragraphs[0]
-                add_equation(par, formula)
+                add_equation(par, formula[0])
+                # add parameters names to the third column
+                par = cells[3].paragraphs[0]
+                add_parameters(par, list(formula[1]) + ['SSE', 'R^2'])
+                # add parameters values to the forth column
+                par = cells[4].paragraphs[0]
+                print(method[1].replace('_', ' '), "is added")
+                prop = values.get(method[1], {})
+                add_parameters(par, list(prop.get('popt', [""] * method[2])) + list(prop.get('GOF', [""] * 2)))
+
+            cell = table.cell(2, 0).merge(table.cell(4, 0))
+            run = cell.paragraphs[0].add_run("Two parameters")
+            run.font.name = "Times New Roman"
+            rotate_paragraph(cell)
+            cell = table.cell(5, 0).merge(table.cell(9, 0))
+            run = cell.paragraphs[0].add_run("Three parameters")
+            run.font.name = "Times New Roman"
+            rotate_paragraph(cell)
+            cell = table.cell(10, 0).merge(table.cell(13, 0))
+            run = cell.paragraphs[0].add_run("Four parameters")
+            run.font.name = "Times New Roman"
+            rotate_paragraph(cell)
+            cell = table.cell(14, 0)
+            run = cell.paragraphs[0].add_run("Five parameters")
+            run.font.name = "Times New Roman"
+            rotate_paragraph(cell)
 
             doc.save(filename)
 

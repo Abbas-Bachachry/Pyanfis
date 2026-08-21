@@ -98,6 +98,9 @@ def test_mix(paragraph):
 
     paragraph._p.append(math_paragraph)
 
+def test_add_parameters(paragraph, parameters):
+    us.add_parameters(paragraph, list(parameters) + ['R^2', 'SSE'])
+
 
 def test_parse_latex(paragraph, equation):
     us.add_equation(paragraph, equation)
@@ -186,6 +189,10 @@ if __name__ == '__main__':
     document.add_paragraph("test 11", "Heading 2")
     paragraph = document.add_paragraph()
     test_parse_latex(paragraph, equation)
+
+    document.add_paragraph("test add_parameters", "Heading 1")
+    paragraph = document.add_paragraph()
+    test_add_parameters(paragraph, ("X_{ii}", "y^2"))
 
     # save document
     document.save("test_utilis.docx")

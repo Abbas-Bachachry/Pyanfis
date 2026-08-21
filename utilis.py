@@ -1,8 +1,12 @@
 import os.path
 import urllib.request
+from typing import Literal
 
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.enum.table import WD_CELL_VERTICAL_ALIGNMENT
+from docx.table import _Cell
 from lxml import etree
 import latex2mathml.converter as lmc
 
@@ -479,6 +483,8 @@ def get_xslt_path():
     except Exception as e:
         raise FileNotFoundError(f"Failed to automatically download MML2OMML.XSL. Error: {e}")
 
+    return local_path
+
 
 def add_equation(paragraph, latex):
     xslt_path = get_xslt_path()
@@ -507,3 +513,70 @@ def add_equation(paragraph, latex):
 
     # step 5: Append to paragraph
     paragraph._element.append(omml_element)
+
+
+def add_parameters(paragraph, parameters):
+    """convert latex to word paragraph"""
+    for latex in parameters:
+        if not isinstance(latex, str):
+            latex = f"{latex:.4g}"
+        if latex.startswith("$") and latex.endswith("$"):
+            latex = latex[1:-1]
+        if '_' in latex:
+            base, sub = latex.split('_')
+            if sub.startswith('{') and sub.endswith('}'):
+                sub = sub[1:-1]
+            # add base
+            run = paragraph.add_run(base)
+            run.font.name = "Times New Roman"
+            # add sub
+            run = paragraph.add_run(sub)
+            run.font.name = "Times New Roman"
+            run.font.subscript = True
+        elif '^' in latex:
+            base, sup = latex.split('^')
+            if sup.startswith('{') and sup.endswith('}'):
+                sup = sup[1:-1]
+            # add base
+            run = paragraph.add_run(base)
+            run.font.name = "Times New Roman"
+            # add sub
+            run = paragraph.add_run(sup)
+            run.font.name = "Times New Roman"
+            run.font.superscript = True
+        else:
+            # normal text
+            run = paragraph.add_run(latex)
+            run.font.name = "Times New Roman"
+
+        # add new line
+        paragraph.add_run('\n')
+
+        paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
+
+
+def rotate_paragraph(cell:_Cell, ceneter=True,
+                     direction: Literal['Normal', 'LeftRight', 'TopBottom', 'Rotated', 'BottomTop'] = 'BottomTop'):
+    direction_dict = {
+        'Normal': 'lrTb',
+        'LeftRight': 'lrTb',
+        'TopBottom': 'tbRl',
+        'Rotated': 'btLr',
+        'BottomTop': 'btLr',
+    }
+
+    direction = direction_dict.get(direction, 'btLr')
+
+    tcPr = cell._tc.get_or_add_tcPr()
+
+    text_direction = OxmlElement('w:textDirection')
+    text_direction.set(qn('w:val'), direction)
+
+    tcPr.append(text_direction)
+
+    if ceneter:
+        cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
+
+        for p in cell.paragraphs:
+            p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+

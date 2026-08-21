@@ -6,7 +6,6 @@ from matplotlib.gridspec import GridSpec
 from matplotlib.axes import Axes
 from matplotlib.font_manager import FontProperties
 import numpy as np
-# import pandas as pd
 import openpyxl as opxl
 from openpyxl.workbook import Workbook
 from openpyxl.worksheet.worksheet import Worksheet
@@ -16,37 +15,49 @@ from scipy.optimize import curve_fit
 # utilis
 methods = [
     # one parameter
-    'Henry',
+    ['Henry', 'henry', 1],
     # two parameters
-    'Langmuir', 'Freundlich', 'Temkin',
+    ['Langmuir', 'langmuir', 2], ['Freundlich', 'freundlich', 2], ['Temkin', 'temkin', 2],
     # three parameters
-    'Redlich–Peterson', 'Sips', 'Toth', 'Khan', 'FTIRz–Schlunder–III',
+    ['Redlich–Peterson', 'redlich peterson', 3],
+    ['Sips', 'sips', 3], ['Toth', 'toth', 3], ['Khan', 'khan', 3], ['FTIRz Schlunder III', 'FTIRz schlunder III', 3],
     # four parameters
-    'Marczewski–Jaroniec', 'Baudu\n(lower surface coverage)', 'FTIRz–Schlunder–IV',
-    'FTIRz–Schlunder–IV\n(At high concentrations)',
+    ['Marczewski–Jaroniec', '', 4],
+    ['Baudu\n(lower surface coverage)', 'baudu lower surface coverage', 4],
+    ['FTIRz–Schlunder–IV', 'FTIRz schlunder IV', 4],
+    ['FTIRz–Schlunder–IV\n(At high concentrations)', '', 4],
     # five parameters
-    'Fritz–Schlunder–V'
+    ['Fritz–Schlunder–V', 'FTIRz schlunder V', 5]
 ]
 
 formula_list = [
     # one parameter
-    "$q_e=K_{He}C_e$",
+    ["$q_e=K_{He}C_e$", ('$K_{He}$',)],  # Henry
     # two parameters
-    r'$q_e=\frac{C_e K_L q_m}{1 + K_L C_e}$', r'$q_e=K_f C_e^{n_F}$', r'$q_e=B_{Te} ln(K_{Te} C_e)$',
+    [r'$q_e=\frac{C_e K_L q_m}{1 + K_L C_e}$', ('$K_L$', '$q_m$')],  # Langmuir
+    [r'$q_e=K_f C_e^{n_F}$', ('$n_F$', '$K_f$')],  # Freundlich
+    [r'$q_e=B_{Te} ln(K_{Te} C_e)$', ('$B_{Te}$', '$K_{Te}$')],  # Temkin
     # three parameters
-    r'$q_e=\frac{K_{RP} C_e}{1+a_{RP} C_e^{B_{RP}}}$', r'$\frac{K_S q_{mS} C_e^{1/m_S}}{1+K_S C_e^{1/m_S}}$',
-    r'$q_e=\frac{q_{mT} K_T C_e}{(1+(K_T C_e)^{n_T})^{1/n_T}}$', r'$\frac{q_{mK} b_K C_e}{(1+b_K C_e)^{a_K}}$',
-    r'$q_e=\frac{q_{mFS} K_{FS} C_e}{1 + K_{FS} C_e^{n_{FS}}}$',
+    [r'$q_e=\frac{K_{RP} C_e}{1+a_{RP} C_e^{B_{RP}}}$', ('$a_{RP}$', '$B_{RP}$', '$K_{RP}$')],  # Redlich–Peterson
+    [r'$\frac{K_S q_{mS} C_e^{1/m_S}}{1+K_S C_e^{1/m_S}}$', ('$K_S$', '$q_{mS}$', '$m_S$')],  # Sips
+    [r'$q_e=\frac{q_{mT} K_T C_e}{(1+(K_T C_e)^{n_T})^{1/n_T}}$', ('$q_{mT}$', '$K_T$', '$n_T$')],  # Toth
+    [r'$\frac{q_{mK} b_K C_e}{(1+b_K C_e)^{a_K}}$', ('$q_{mK}$', '$b_K$', '$a_K$')],  # Khan
+    [r'$q_e=\frac{q_{mFS} K_{FS} C_e}{1 + K_{FS} C_e^{n_{FS}}}$',
+     ('$q_{mFS}$', '$K_{FS}$', '$n_{FS}$')],  # FTIRz–Schlunder–III
     # four parameters
-    r'$q_e=q_{mMJ} (\frac{(K_{MJ} C_e)^{n_{MJ}}}{1+(K_{MJ} C_e)^{n_{MJ}}})^{\frac{m_{MJ}}{n_{MJ}}}$',
-    r'$q_e=\frac{q_{mB} b_B (C_e^{(1 + X + Y)})}{1 + b_B C_e^{(1+X)}}$',
-    r'$q_e=\frac{A_{FS} C_e^{a_{FS}}}{1 + B_{FS} C_e^{b_{FS}}}$',
-    r'$q_e=\frac{A_{FS}}{B_{FS}} C_e^{{a_{FS}} - b_{FS}}$',
+    [r'$q_e=q_{mMJ} (\frac{(K_{MJ} C_e)^{n_{MJ}}}{1+(K_{MJ} C_e)^{n_{MJ}}})^{\frac{m_{MJ}}{n_{MJ}}}$',
+     ()],  # Marczewski–Jaroniec
+    [r'$q_e=\frac{q_{mB} b_B (C_e^{(1 + X + Y)})}{1 + b_B C_e^{(1+X)}}$',
+     ('$q_{mB}$', '$b_B$', 'X', 'Y')],  # Baudu\n(lower surface coverage)
+    [r'$q_e=\frac{A_{FS} C_e^{a_{FS}}}{1 + B_{FS} C_e^{b_{FS}}}$',
+     ('$A_{FS}$', '$a_{FS}$', '$B_{FS}$', '$b_{FS}$')],  # FTIRz–Schlunder–IV
+    [r'$q_e=\frac{A_{FS}}{B_{FS}} C_e^{{a_{FS}} - b_{FS}}$', ()],  # FTIRz–Schlunder–IV\n(At high concentrations)
     # five parameters
-    r'$q_e=\frac{q_{mFS5} K_1 C_e^{a_{FS}}}{1 + K_2 C_e^{b_{FS}}}$'
+    [r'$q_e=\frac{q_{mFS5} K_1 C_e^{a_{FS}}}{1 + K_2 C_e^{b_{FS}}}$',
+     ('$q_{mFS5}$', '$K_1$', '$a_{FS}$', '$K_2$', '$b_{FS}$')]  # Fritz–Schlunder–V
 ]
 
-formula_dict = {  # todo: complete this
+formula_dict = {
     'henry': ('henry\n$q_e=K_{He}.C_e$', ('$K_{He}$',)),
     # two parameters
     'langmuir': ('Langmuir\n'r'$q_e=\frac{C_e K_L q_m}{1 + K_L C_e}$', ('$K_L$', '$q_m$')),
