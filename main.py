@@ -14,7 +14,8 @@ from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg, NavigationToolb
 from docx import Document
 
 import isothermal as iso
-from utilis import add_equation, add_parameters, rotate_paragraph
+import kinetic as kin
+from utilis import add_equation, add_parameters, rotate_paragraph, load
 
 
 class App(Tk):
@@ -89,7 +90,7 @@ class App(Tk):
 
         # add commands
         self.add_menu.add_command(label='Isothermal', command=self.add_isothermal)
-        self.add_menu.add_command(label='Cinetic')  # todo: create these methods
+        self.add_menu.add_command(label='Kinetic', command=self.add_kinetic)  # todo: create these methods
         self.file_menu.add_command(label='Save Fit Data', command=self.save_fit)
         self.file_menu.add_command(label='Extract parameters', command=self.save_word)
         self.file_menu.add_separator()
@@ -113,7 +114,7 @@ class App(Tk):
             try:
                 filename = r"{}".format(filename)
                 name = ".".join(filename.split('/')[-1].split(".")[:-1])
-                data = iso.load(filename)
+                data = load(filename)
             except ValueError:
                 print("")
             except FileNotFoundError:
@@ -137,6 +138,50 @@ class App(Tk):
                     value['pcov'] = None
                     value['type'] = 'Failed Isothermal'
                     value['ArgNum'] = iso.functions()[name[4:]].__code__.co_argcount - 1
+
+                values[value['name']] = value
+
+            self.value_dict[values['name']] = values
+
+            self.add_value_to_tree()
+
+    def add_kinetic(self):
+        filename = tkfd.askopenfilename(
+            title="Open Kinetic file",
+            filetypes=[("xlsx file", "*.xlsx"), ("All file", "*.*")]
+        )
+        data = []
+        name = ''
+        if filename:
+            try:
+                filename = r"{}".format(filename)
+                name = ".".join(filename.split('/')[-1].split(".")[:-1])
+                data = load(filename)
+            except ValueError:
+                print("")
+            except FileNotFoundError:
+                pass
+            values = {'name': name, 'path': filename, 'data': data}
+            for name, func in kin.functions_fit().items():
+                value = dict()
+                try:
+                    res = func(data)
+                    value['name'] = name[4:].replace('_', ' ')
+                    value['popt'] = res[0]
+                    value['GOF'] = res[1]
+                    value['pcov'] = res[2]
+                    value['type'] = 'Kinetic'
+                    #fixme
+                    value['ArgNum'] = kin.functions()[name[4:]].__code__.co_argcount - 1
+                    # pprint.pprint(value)
+                except RuntimeError:
+                    value['name'] = name[4:].replace('_', ' ')
+                    value['popt'] = None
+                    value['GOF'] = (None, None)
+                    value['pcov'] = None
+                    value['type'] = 'Failed Kinetic'
+                    # fixme
+                    value['ArgNum'] = kin.functions()[name[4:]].__code__.co_argcount - 1
 
                 values[value['name']] = value
 
@@ -173,9 +218,14 @@ class App(Tk):
             name = self.tree.item(item, 'values')[0]
             for widget in self.canvas_frame.winfo_children():
                 widget.destroy()
-            self.canvas = iso.plot(values['data'][0], values['data'][1], name.replace(' ', '_'), self.canvas_frame,
-                                   *values[name]['popt'], rsquared=values[name]['GOF'][1], sse=values[name]['GOF'][0],
-                                   covariant=values[name]['pcov'])
+            if values[name]['type'] == 'isothermal':
+                self.canvas = iso.plot(values['data'][0], values['data'][1], name.replace(' ', '_'), self.canvas_frame,
+                                       *values[name]['popt'], rsquared=values[name]['GOF'][1], sse=values[name]['GOF'][0],
+                                       covariant=values[name]['pcov'])
+            else:
+                self.canvas = kin.plot(values['data'][0], values['data'][1], name.replace(' ', '_'), self.canvas_frame,
+                                       *values[name]['popt'], rsquared=values[name]['GOF'][1], sse=values[name]['GOF'][0],
+                                       covariant=values[name]['pcov'])
 
             self.toolbar = NavigationToolbar2Tk(self.canvas, self.canvas_frame)
             self.toolbar.update()

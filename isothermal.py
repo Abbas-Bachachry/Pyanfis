@@ -1,4 +1,3 @@
-import os.path
 from typing import Callable
 import matplotlib.pyplot as plt
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
@@ -6,10 +5,8 @@ from matplotlib.gridspec import GridSpec
 from matplotlib.axes import Axes
 from matplotlib.font_manager import FontProperties
 import numpy as np
-import openpyxl as opxl
-from openpyxl.workbook import Workbook
-from openpyxl.worksheet.worksheet import Worksheet
 from scipy.optimize import curve_fit
+from utilis import load
 
 # General Section ******************************************************************************************************
 # utilis
@@ -129,33 +126,6 @@ def functions_fit() -> dict[str, Callable]:
             func_dict[name] = func
 
     return func_dict
-
-
-# Load date
-def load(filename):
-    """loads an Excel with two rows or two columns and returns a 2d array with two rows (input, output)"""
-    if not os.path.exists(filename):
-        raise FileNotFoundError(f'no such file as : {filename}')
-
-    # with open(filename, 'rb') as excel:
-    #     data = pd.read_excel(excel).to_numpy()
-    wb: Workbook = opxl.load_workbook(filename)
-    sheet_name = wb.sheetnames[0]
-    ws: Worksheet = wb[sheet_name]
-    values = []
-    for value in ws.values:
-        values.append(list(value))
-
-    values = np.array(values)
-    if values.shape[0] != 2:
-        values = values.T
-
-    if values.shape[0] != 2:
-        raise ValueError(f'unacceptable shape {values.shape}')
-
-    print(f'"{filename}" is loaded.')
-
-    return values
 
 
 # plots

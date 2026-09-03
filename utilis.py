@@ -1,6 +1,11 @@
 import os.path
 import urllib.request
 from typing import Literal
+import numpy as np
+
+import openpyxl as opxl
+from openpyxl.workbook import Workbook
+from openpyxl.worksheet.worksheet import Worksheet
 
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
@@ -39,6 +44,40 @@ GREEK = {
 }
 
 
+# Load date
+def load(filename):
+    """loads an Excel with two rows or two columns and returns a 2d array with two rows (input, output)"""
+    if not os.path.exists(filename):
+        raise FileNotFoundError(f'no such file as : {filename}')
+
+    # with open(filename, 'rb') as excel:
+    #     data = pd.read_excel(excel).to_numpy()
+    wb: Workbook = opxl.load_workbook(filename)
+    sheet_name = wb.sheetnames[0]
+    ws: Worksheet = wb[sheet_name]
+    values = []
+    for value in ws.values:
+        values.append(list(value))
+
+    values = np.array(values)
+    if values.shape[0] != 2:
+        values = values.T
+
+    if values.shape[0] != 2:
+        raise ValueError(f'unacceptable shape {values.shape}')
+
+    print(f'"{filename}" is loaded.')
+
+    return values
+
+
+def errors(data, fit):
+    ss_res = np.sum((data - fit) ** 2)
+    ss_tot = np.sum((data - np.mean(data)) ** 2)
+    r_2 = 1 - ss_res / ss_tot
+    return ss_res, r_2
+
+# Latex
 def add_text(parent, text):
     run = OxmlElement("m:r")
     text_element = OxmlElement('m:t')
@@ -555,7 +594,7 @@ def add_parameters(paragraph, parameters):
         paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
 
 
-def rotate_paragraph(cell:_Cell, ceneter=True,
+def rotate_paragraph(cell: _Cell, ceneter=True,
                      direction: Literal['Normal', 'LeftRight', 'TopBottom', 'Rotated', 'BottomTop'] = 'BottomTop'):
     direction_dict = {
         'Normal': 'lrTb',
@@ -579,4 +618,3 @@ def rotate_paragraph(cell:_Cell, ceneter=True,
 
         for p in cell.paragraphs:
             p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-
